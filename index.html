@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shaheen Siddique</title>
-  <meta name="description" content="Shaheen Siddique: personal site and home lab.">
-  <meta property="og:title" content="Shaheen Siddique">
-  <meta property="og:description" content="Personal site and home lab.">
+  <title>Welcome to shaheenks</title>
+  <meta name="description" content="Landing page for shaheenks">
+  <meta property="og:title" content="Welcome to shaheenks">
+  <meta property="og:description" content="Landing page for shaheenks">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.shaheenks.co.in/">
   <link rel="canonical" href="https://www.shaheenks.co.in/">
@@ -16,12 +16,12 @@
     :root {
       color-scheme: light dark;
       --bg: #f6f7f9; --surface: #ffffff; --ink: #1b2129; --muted: #5d6875;
-      --accent: #1a5fb4; --rule: #e2e6eb; --on: #2a9d5c; --part: #b7791f; --off: #8a94a0;
+      --accent: #1a5fb4; --rule: #e2e6eb; --on: #2a9d5c; --down: #c93c37; --off: #8a94a0;
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #0f1318; --surface: #171c23; --ink: #e6e9ee; --muted: #9aa5b1;
-        --accent: #7fb0f0; --rule: #26303b; --on: #4cc38a; --part: #e0a840; --off: #6b7682;
+        --accent: #7fb0f0; --rule: #26303b; --on: #4cc38a; --down: #f0716a; --off: #6b7682;
       }
     }
     * { box-sizing: border-box; }
@@ -57,9 +57,13 @@
     .card h2 { display: flex; justify-content: space-between; font-size: 1.12rem; line-height: 1.35; margin: 0 0 4px; }
     .card h2 span { color: var(--accent); }
     .card p { margin: 0; color: var(--muted); }
-    .card .live { color: var(--ink); }
-    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--off); }
-    .dot.on { background: var(--on); } .dot.part { background: var(--part); }
+    .chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { display: inline-flex; align-items: center; gap: 7px; padding: 2px 11px; border: 1px solid var(--rule); border-radius: 999px; font-size: 0.88rem; }
+    .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
+    .chip.online::before { background: var(--on); }
+    .chip.offline { color: var(--muted); }
+    .chip.offline::before { background: var(--down); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
     footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.88rem; }
     footer .wrap { padding-top: 20px; padding-bottom: 28px; }
@@ -79,18 +83,18 @@
   </header>
 
   <main class="wrap">
-    <h1>Shaheen Siddique</h1>
-    <p class="intro">Personal site and home lab</p>
+    <h1>Welcome to shaheenks</h1>
+    <p class="intro">Landing page for shaheenks</p>
 
     <!-- To add a link, copy one <li> -->
     <ul class="cards">
       <li><a class="card" href="/about/">
         <h2>About <span aria-hidden="true">→</span></h2>
-        <p>My profile</p>
+        <p>Profile</p>
       </a></li>
       <li><a class="card" href="https://dashboard.shaheenks.co.in/">
         <h2>System status <span aria-hidden="true">→</span></h2>
-        <p class="live" role="status"><span class="dot" id="dot"></span><span id="live">Checking servers…</span></p>
+        <ul class="chips" id="servers" aria-label="Servers"></ul>
       </a></li>
       <li><a class="card" href="https://github.com/shaheenks">
         <h2>Code <span aria-hidden="true">→</span></h2>
@@ -108,16 +112,24 @@
   <script>
     // Status agents: /ping is public and only says whether a server answers.
     // The agents accept requests from shaheenks.co.in and its subdomains only.
-    const AGENTS = ["dev", "rpi", "pc"].map(h => `https://${h}.shaheenks.co.in/agent/ping`);
+    const SERVERS = [
+      { name: "Linux Server", host: "dev" },
+      { name: "Raspberry Pi", host: "rpi" },
+      { name: "Windows PC", host: "pc" },
+    ];
 
-    const ping = url => fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) })
-      .then(r => r.ok, () => false);
-
-    Promise.all(AGENTS.map(ping)).then(results => {
-      const up = results.filter(Boolean).length;
-      document.getElementById("live").textContent = `${up} of ${results.length} servers online`;
-      document.getElementById("dot").className = "dot" + (up === results.length ? " on" : up ? " part" : "");
-    });
+    for (const { name, host } of SERVERS) {
+      const chip = document.createElement("li");
+      const show = state => {
+        chip.className = `chip ${state}`;
+        chip.title = `${name}: ${state}`;
+        chip.innerHTML = `${name}<span class="sr">: ${state}</span>`;
+      };
+      show("checking");
+      document.getElementById("servers").append(chip);
+      fetch(`https://${host}.shaheenks.co.in/agent/ping`, { cache: "no-store", signal: AbortSignal.timeout(8000) })
+        .then(r => show(r.ok ? "online" : "offline"), () => show("offline"));
+    }
   </script>
 </body>
 </html>
